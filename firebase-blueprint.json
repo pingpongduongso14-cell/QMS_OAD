@@ -1,0 +1,497 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and role settings stored under users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "defaultWorkspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "department", "defaultWorkspaceId", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Organization ISO QMS workspace owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "organizationName", "ownerId", "seeded", "createdAt", "updatedAt"]
+    },
+    "IsoDocument": {
+      "title": "IsoDocument",
+      "description": "Controlled ISO documented information item (procedure, policy, work instruction, form).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "standard": {
+          "type": "string",
+          "enum": ["ISO 9001:2015", "ISO 14001:2015", "ISO/IEC 17025:2017"]
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["level_1_manual", "level_2_procedure", "level_3_instruction", "level_4_form"]
+        },
+        "clause": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "pending_review", "effective", "obsolete"]
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "approverName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "effectiveDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "reviewCycleMonths": {
+          "type": "integer"
+        },
+        "nextReviewDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "changeNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "storageLocation": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "workspaceId",
+        "code",
+        "title",
+        "standard",
+        "docType",
+        "clause",
+        "department",
+        "revision",
+        "status",
+        "authorName",
+        "approverName",
+        "effectiveDate",
+        "reviewCycleMonths",
+        "nextReviewDate",
+        "summary",
+        "scope",
+        "changeNote",
+        "storageLocation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentRevision": {
+      "title": "DocumentRevision",
+      "description": "Immutable revision history entry for an ISO document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "changeNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "approverName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "effectiveDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "statusSnapshot": {
+          "type": "string",
+          "enum": ["draft", "pending_review", "effective", "obsolete"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "docId",
+        "revision",
+        "changeNote",
+        "authorName",
+        "approverName",
+        "effectiveDate",
+        "statusSnapshot",
+        "createdAt"
+      ]
+    },
+    "IsoRecord": {
+      "title": "IsoRecord",
+      "description": "Controlled ISO quality record (evidence of conformity).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "linkedDocCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "standard": {
+          "type": "string",
+          "enum": ["ISO 9001:2015", "ISO 14001:2015", "ISO/IEC 17025:2017"]
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "storageLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "retentionYears": {
+          "type": "integer"
+        },
+        "recordDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "disposalDueDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "disposalMethod": {
+          "type": "string",
+          "enum": ["shred", "secure_delete", "archive_permanent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending_disposal", "archived", "disposed"]
+        },
+        "custodian": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "workspaceId",
+        "recordCode",
+        "title",
+        "linkedDocCode",
+        "standard",
+        "department",
+        "storageLocation",
+        "retentionYears",
+        "recordDate",
+        "disposalDueDate",
+        "disposalMethod",
+        "status",
+        "custodian",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable ISO document control audit trail entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "doc_created",
+            "doc_updated",
+            "doc_submitted",
+            "doc_approved",
+            "doc_rejected",
+            "doc_revised",
+            "doc_reviewed",
+            "doc_obsoleted",
+            "doc_deleted",
+            "record_created",
+            "record_updated",
+            "record_disposed",
+            "workspace_seeded"
+          ]
+        },
+        "targetCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "workspaceId",
+        "action",
+        "targetCode",
+        "targetTitle",
+        "actorName",
+        "details",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile isolated to its owner."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "Workspace" },
+      "description": "User-owned ISO QMS workspace root."
+    },
+    "/workspaces/{workspaceId}/documents/{docId}": {
+      "schema": { "$ref": "IsoDocument" },
+      "description": "Controlled ISO documents belonging to the workspace."
+    },
+    "/workspaces/{workspaceId}/documents/{docId}/revisions/{revId}": {
+      "schema": { "$ref": "DocumentRevision" },
+      "description": "Immutable revision log entries for a controlled ISO document."
+    },
+    "/workspaces/{workspaceId}/records/{recordId}": {
+      "schema": { "$ref": "IsoRecord" },
+      "description": "Controlled ISO quality records belonging to the workspace."
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Immutable ISO audit trail entries belonging to the workspace."
+    }
+  }
+}

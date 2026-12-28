@@ -1,0 +1,404 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true)
+        || ('firebase' in request.auth.token && request.auth.token.firebase.sign_in_provider == 'google.com')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidStandard(std) {
+      return std in ['ISO 9001:2015', 'ISO 14001:2015', 'ISO/IEC 17025:2017'];
+    }
+
+    function isValidDocType(t) {
+      return t in ['level_1_manual', 'level_2_procedure', 'level_3_instruction', 'level_4_form'];
+    }
+
+    function isValidDocStatus(s) {
+      return s in ['draft', 'pending_review', 'effective', 'obsolete'];
+    }
+
+    function isValidRecordStatus(s) {
+      return s in ['active', 'pending_disposal', 'archived', 'disposed'];
+    }
+
+    function isValidDisposalMethod(m) {
+      return m in ['shred', 'secure_delete', 'archive_permanent'];
+    }
+
+    function isValidAuditAction(a) {
+      return a in [
+        'doc_created', 'doc_updated', 'doc_submitted', 'doc_approved',
+        'doc_rejected', 'doc_revised', 'doc_reviewed', 'doc_obsoleted',
+        'doc_deleted', 'record_created', 'record_updated', 'record_disposed',
+        'workspace_seeded'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'department', 'defaultWorkspaceId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'department', 'defaultWorkspaceId', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && isValidId(data.defaultWorkspaceId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['id', 'name', 'organizationName', 'ownerId', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'organizationName', 'ownerId', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 160
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIsoDocument(data, workspaceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'workspaceId', 'code', 'title', 'standard', 'docType',
+          'clause', 'department', 'revision', 'status', 'authorName', 'approverName',
+          'effectiveDate', 'reviewCycleMonths', 'nextReviewDate', 'summary', 'scope',
+          'changeNote', 'storageLocation', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'workspaceId', 'code', 'title', 'standard', 'docType',
+          'clause', 'department', 'revision', 'status', 'authorName', 'approverName',
+          'effectiveDate', 'reviewCycleMonths', 'nextReviewDate', 'summary', 'scope',
+          'changeNote', 'storageLocation', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.workspaceId == workspaceId
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && isValidStandard(data.standard)
+        && isValidDocType(data.docType)
+        && data.clause is string && data.clause.size() >= 1 && data.clause.size() <= 32
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.revision is int && data.revision >= 0 && data.revision <= 999
+        && isValidDocStatus(data.status)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.approverName is string && data.approverName.size() <= 100
+        && data.effectiveDate is string && data.effectiveDate.size() <= 20
+        && data.reviewCycleMonths is int && data.reviewCycleMonths >= 1 && data.reviewCycleMonths <= 120
+        && data.nextReviewDate is string && data.nextReviewDate.size() <= 20
+        && data.summary is string && data.summary.size() <= 1200
+        && data.scope is string && data.scope.size() <= 400
+        && data.changeNote is string && data.changeNote.size() <= 500
+        && data.storageLocation is string && data.storageLocation.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentRevision(data, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'docId', 'revision', 'changeNote', 'authorName',
+          'approverName', 'effectiveDate', 'statusSnapshot', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'docId', 'revision', 'changeNote', 'authorName',
+          'approverName', 'effectiveDate', 'statusSnapshot', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.docId == docId
+        && data.revision is int && data.revision >= 0 && data.revision <= 999
+        && data.changeNote is string && data.changeNote.size() >= 1 && data.changeNote.size() <= 500
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.approverName is string && data.approverName.size() <= 100
+        && data.effectiveDate is string && data.effectiveDate.size() <= 20
+        && isValidDocStatus(data.statusSnapshot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidIsoRecord(data, workspaceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'workspaceId', 'recordCode', 'title', 'linkedDocCode',
+          'standard', 'department', 'storageLocation', 'retentionYears', 'recordDate',
+          'disposalDueDate', 'disposalMethod', 'status', 'custodian', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'workspaceId', 'recordCode', 'title', 'linkedDocCode',
+          'standard', 'department', 'storageLocation', 'retentionYears', 'recordDate',
+          'disposalDueDate', 'disposalMethod', 'status', 'custodian', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.workspaceId == workspaceId
+        && data.recordCode is string && data.recordCode.size() >= 1 && data.recordCode.size() <= 40
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.linkedDocCode is string && data.linkedDocCode.size() <= 32
+        && isValidStandard(data.standard)
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.storageLocation is string && data.storageLocation.size() >= 1 && data.storageLocation.size() <= 160
+        && data.retentionYears is int && data.retentionYears >= 1 && data.retentionYears <= 100
+        && data.recordDate is string && data.recordDate.size() >= 8 && data.recordDate.size() <= 20
+        && data.disposalDueDate is string && data.disposalDueDate.size() >= 8 && data.disposalDueDate.size() <= 20
+        && isValidDisposalMethod(data.disposalMethod)
+        && isValidRecordStatus(data.status)
+        && data.custodian is string && data.custodian.size() >= 1 && data.custodian.size() <= 100
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, workspaceId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'workspaceId', 'action', 'targetCode',
+          'targetTitle', 'actorName', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'workspaceId', 'action', 'targetCode',
+          'targetTitle', 'actorName', 'details', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.workspaceId == workspaceId
+        && isValidAuditAction(data.action)
+        && data.targetCode is string && data.targetCode.size() >= 1 && data.targetCode.size() <= 40
+        && data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 180
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.details is string && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // /users/{userId} — PII strictly isolated to owner
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'defaultWorkspaceId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /workspaces/{workspaceId}
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(workspaceId)
+        && incoming().id == workspaceId
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(workspaceId)
+        && existing().ownerId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'organizationName', 'seeded', 'updatedAt']);
+      allow delete: if false;
+
+      // /workspaces/{workspaceId}/documents/{docId}
+      match /documents/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(docId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(docId)
+          && incoming().id == docId
+          && isValidIsoDocument(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(docId)
+          && isValidIsoDocument(incoming(), workspaceId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'obsolete'
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && (
+            (
+              existing().status == 'draft'
+              && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'code', 'title', 'standard', 'docType', 'clause', 'department',
+                'authorName', 'reviewCycleMonths', 'summary', 'scope',
+                'changeNote', 'storageLocation', 'updatedAt'
+              ])
+            ) ||
+            (
+              existing().status == 'draft'
+              && incoming().status == 'pending_review'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'changeNote', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'pending_review'
+              && incoming().status == 'effective'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'approverName', 'effectiveDate', 'nextReviewDate', 'updatedAt'
+              ])
+            ) ||
+            (
+              existing().status == 'pending_review'
+              && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'changeNote', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'effective'
+              && incoming().status == 'effective'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['nextReviewDate', 'changeNote', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'effective'
+              && incoming().status == 'draft'
+              && incoming().revision == existing().revision + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'revision', 'status', 'changeNote', 'approverName', 'updatedAt'
+              ])
+            ) ||
+            (
+              existing().status == 'effective'
+              && incoming().status == 'obsolete'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'changeNote', 'updatedAt'])
+            )
+          );
+        allow delete: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(docId)
+          && existing().ownerId == request.auth.uid
+          && existing().status == 'draft'
+          && isWorkspaceOwner(workspaceId);
+
+        // /workspaces/{workspaceId}/documents/{docId}/revisions/{revId}
+        match /revisions/{revId} {
+          allow get: if isSignedIn()
+            && isValidId(workspaceId)
+            && isValidId(docId)
+            && isValidId(revId)
+            && existing().ownerId == request.auth.uid;
+          allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerified()
+            && isValidId(workspaceId)
+            && isValidId(docId)
+            && isValidId(revId)
+            && incoming().id == revId
+            && isValidDocumentRevision(incoming(), docId)
+            && incoming().createdAt == request.time
+            && isWorkspaceOwner(workspaceId)
+            && existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/documents/$(docId));
+          allow update, delete: if false;
+        }
+      }
+
+      // /workspaces/{workspaceId}/records/{recordId}
+      match /records/{recordId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && incoming().id == recordId
+          && isValidIsoRecord(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidIsoRecord(incoming(), workspaceId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'disposed'
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceOwner(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'linkedDocCode', 'standard', 'department',
+            'storageLocation', 'retentionYears', 'recordDate',
+            'disposalDueDate', 'disposalMethod', 'status', 'custodian',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // /workspaces/{workspaceId}/auditLogs/{logId} (append-only)
+      match /auditLogs/{logId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && incoming().id == logId
+          && isValidAuditLog(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && isWorkspaceOwner(workspaceId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
